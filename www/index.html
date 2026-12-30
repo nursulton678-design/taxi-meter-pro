@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxi Meter</title>
+<style>
+body{font-family:Arial;background:#101827;color:white;margin:0;padding:20px}
+h1{text-align:center;color:#42d392}
+.card{background:#1e293b;padding:16px;border-radius:14px;margin:14px 0}
+label{display:block;margin-top:12px;color:#cbd5e1}
+input{box-sizing:border-box;width:100%;padding:13px;margin-top:6px;border:0;border-radius:8px;font-size:17px}
+button{padding:14px;border:0;border-radius:9px;font-size:16px;font-weight:bold;margin-top:12px;width:100%;background:#42d392;color:#102019}
+.result{text-align:center;font-size:30px;color:#42d392;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>🚕 TAXI METER</h1>
+
+<div class="card">
+<label>Boshlang‘ich narx (so‘m)</label>
+<input id="base" type="number" value="5000">
+<label>1 km narxi (so‘m)</label>
+<input id="kmPrice" type="number" value="4000">
+<label>1 daqiqa kutish (so‘m)</label>
+<input id="waitPrice" type="number" value="1000">
+</div>
+
+<div class="card">
+<label>Masofa (km)</label>
+<input id="distance" type="number" value="0" step="0.1">
+<label>Kutish vaqti (daqiqa)</label>
+<input id="waiting" type="number" value="0">
+<button onclick="calculate()">HISOBLASH</button>
+</div>
+
+<div class="card">
+<p style="text-align:center">JAMI YO‘L HAQI</p>
+<div class="result" id="total">5 000 so‘m</div>
+</div>
+
+<script>
+function calculate(){
+ const base=Number(document.getElementById('base').value)||0;
+ const km=Number(document.getElementById('kmPrice').value)||0;
+ const wait=Number(document.getElementById('waitPrice').value)||0;
+ const distance=Number(document.getElementById('distance').value)||0;
+ const waiting=Number(document.getElementById('waiting').value)||0;
+ const total=base+km*distance+wait*waiting;
+ document.getElementById('total').textContent=
+ Math.round(total).toLocaleString('uz-UZ')+' so‘m';
+}
+calculate();
+</script>
+</body>
+</html>
