@@ -1,0 +1,8 @@
+{
+  "appId": "com.nur.taxi",
+  "appName": "Taxi Meter",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
