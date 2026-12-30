@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAXI METER PRO</title>
+<style>
+body{background:#101820;color:white;font-family:Arial;text-align:center;padding:20px}
+h1{color:#00e676}
+input,button{padding:15px;margin:7px;border-radius:10px;border:0;font-size:17px}
+input{width:85%;background:#263442;color:white}
+button{background:#00c853;color:white;font-weight:bold}
+.price{font-size:38px;color:#00e676;margin:25px}
+</style>
+</head>
+<body>
+<h1>🚕 TAXI METER PRO</h1>
+<p>BOSHLANG‘ICH NARX</p>
+<input id="start" type="number" value="5000">
+<p>1 KM NARXI</p>
+<input id="km" type="number" value="4000">
+<p>1 DAQIQA KUTISH</p>
+<input id="wait" type="number" value="1000">
+<hr>
+<p>MASOFA (KM)</p>
+<input id="distance" type="number" value="0">
+<p>KUTISH (DAQIQA)</p>
+<input id="minutes" type="number" value="0">
+<div class="price" id="total">0 SO‘M</div>
+<button onclick="calculate()">HISOBLASH</button>
+<script>
+function calculate(){
+let s=+document.getElementById('start').value;
+let k=+document.getElementById('km').value;
+let w=+document.getElementById('wait').value;
+let d=+document.getElementById('distance').value;
+let m=+document.getElementById('minutes').value;
+document.getElementById('total').innerText=
+(s+k*d+w*m).toLocaleString('uz-UZ')+' SO‘M';
+}
+</script>
+</body>
+</html>
