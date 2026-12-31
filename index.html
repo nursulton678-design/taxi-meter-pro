@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
@@ -5,39 +6,228 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TAXI METER PRO</title>
 <style>
-body{background:#101820;color:white;font-family:Arial;text-align:center;padding:20px}
-h1{color:#00e676}
-input,button{padding:15px;margin:7px;border-radius:10px;border:0;font-size:17px}
-input{width:85%;background:#263442;color:white}
-button{background:#00c853;color:white;font-weight:bold}
-.price{font-size:38px;color:#00e676;margin:25px}
+body {
+ background:#101820;color:white;font-family:Arial;
+ text-align:center;padding:18px;
+}
+h1 {color:#00e676}
+input,button {
+ padding:15px;margin:7px;border-radius:10px;
+ border:0;font-size:17px;
+}
+input {width:85%;background:#263442;color:white}
+button {background:#00c853;color:white;font-weight:bold}
+.stop {background:#e53935}
+.reset {background:#546e7a}
+.price {font-size:36px;color:#00e676;margin:25px 0}
+.info {font-size:20px;margin:15px}
+.small {font-size:13px;color:#aaa}
 </style>
 </head>
 <body>
+
 <h1>🚕 TAXI METER PRO</h1>
-<p>BOSHLANG‘ICH NARX</p>
-<input id="start" type="number" value="5000">
-<p>1 KM NARXI</p>
-<input id="km" type="number" value="4000">
-<p>1 DAQIQA KUTISH</p>
-<input id="wait" type="number" value="1000">
+
+<p>BOSHLANG‘ICH NARX (SO‘M)</p>
+<input id="startPrice" type="number" value="5000">
+
+<p>1 KM NARXI (SO‘M)</p>
+<input id="kmPrice" type="number" value="4000">
+
+<p>1 DAQIQA KUTISH (SO‘M)</p>
+<input id="waitPrice" type="number" value="1000">
+
 <hr>
-<p>MASOFA (KM)</p>
-<input id="distance" type="number" value="0">
-<p>KUTISH (DAQIQA)</p>
-<input id="minutes" type="number" value="0">
+
+<div class="info">📍 MASOFA</div>
+<div class="info" id="distance">0.00 KM</div>
+
+<div class="info">⏱ KUTISH VAQTI</div>
+<div class="info" id="waiting">00:00</div>
+
 <div class="price" id="total">0 SO‘M</div>
-<button onclick="calculate()">HISOBLASH</button>
+
+<button onclick="startMeter()">▶ START</button>
+<button class="stop" onclick="stopMeter()">■ STOP</button>
+<button class="reset" onclick="resetMeter()">↻ RESET</button>
+
+<p id="status">GPS tayyor emas</p>
+<p class="small">GPS ishlashi uchun joylashuv ruxsatini bering.</p>
+
 <script>
-function calculate(){
-let s=+document.getElementById('start').value;
-let k=+document.getElementById('km').value;
-let w=+document.getElementById('wait').value;
-let d=+document.getElementById('distance').value;
-let m=+document.getElementById('minutes').value;
-document.getElementById('total').innerText=
-(s+k*d+w*m).toLocaleString('uz-UZ')+' SO‘M';
+let watchId = null;
+let running = false;
+let totalDistance = 0;
+let waitingSeconds = 0;
+let lastPosition = null;
+let lastTime = null;
+let lastTick = null;
+
+function formatMoney(value) {
+ return Math.round(value).toLocaleString('uz-UZ') + " SO‘M";
 }
+
+function calculate() {
+ const s = Number(document.getElementById('startPrice').value) || 0;
+ const k = Number(document.getElementById('kmPrice').value) || 0;
+ const w = Number(document.getElementById('waitPrice').value) || 0;
+
+ const total = s + k * (totalDistance / 1000)
+                 + w * (waitingSeconds / 60);
+
+ document.getElementById('total').innerText = formatMoney(total);
+ document.getElementById('distance').innerText =
+ (totalDistance / 1000).toFixed(2) + " KM";
+
+ const mins = Math.floor(waitingSeconds / 60);
+ const secs = Math.floor(waitingSeconds % 60);
+
+ document.getElementById('waiting').innerText =
+ String(mins).padStart(2,'0') + ":" +
+ String(secs).padStart(2,'0');
+}
+
+function getDistance(a, b) {
+ const R = 6371000;
+ const rad = x => x * Math.PI / 180;
+
+ const dLat = rad(b.latitude - a.latitude);
+ const dLon = rad(b.longitude - a.longitude);
+
+ const x = Math.sin(dLat/2)**2 +
+ Math.cos(rad(a.latitude)) *
+ Math.cos(rad(b.latitude)) *
+ Math.sin(dLon/2)**2;
+
+ return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
+}
+
+function startMeter() {
+ if (running) return;
+
+ if (!navigator.geolocation) {
+  alert("Bu telefonda GPS mavjud emas.");
+  return;
+ }
+
+ if (!navigator.isSecureContext) {
+  alert("GPS uchun HTTPS orqali ochish kerak.");
+  return;
+ }
+
+ running = true;
+ lastPosition = null;
+ lastTime = null;
+ lastTick = null;
+
+ document.getElementById('status').innerText = "GPS ulanmoqda...";
+
+ watchId = navigator.geolocation.watchPosition(
+  gpsSuccess,
+  gpsError,
+  {
+   enableHighAccuracy: true,
+   maximumAge: 1000,
+   timeout: 15000
+  }
+ );
+}
+
+function gpsSuccess(position) {
+ if (!running) return;
+
+ const current = position.coords;
+ const now = position.timestamp;
+
+ if (current.accuracy > 35) {
+  document.getElementById('status').innerText =
+   "GPS aniqligi past. Ochiq joyga chiqing.";
+  return;
+ }
+
+ document.getElementById('status').innerText = "🟢 GPS ishlayapti";
+
+ if (lastPosition === null) {
+  lastPosition = current;
+  lastTime = now;
+  lastTick = now;
+  return;
+ }
+
+ const dt = (now - lastTime) / 1000;
+
+ if (dt <= 0) return;
+
+ const meters = getDistance(lastPosition, current);
+ const speed = meters / dt;
+
+ // Keskin GPS sakrashlarini hisobga olmaslik
+ if (speed > 45) {
+  lastPosition = current;
+  lastTime = now;
+  lastTick = now;
+  return;
+ }
+
+ // 3 metrdan katta haqiqiy masofani qo‘shish
+ if (meters > 3) {
+  totalDistance += meters;
+ }
+
+ // Harakat juda sekin bo‘lsa kutish vaqtini hisoblash
+ const actualSpeed = current.speed !== null &&
+                     current.speed !== undefined
+                     ? current.speed : speed;
+
+ if (actualSpeed < 1.2) {
+  waitingSeconds += Math.min(dt, 5);
+ }
+
+ lastPosition = current;
+ lastTime = now;
+ lastTick = now;
+
+ calculate();
+}
+
+function gpsError(error) {
+ const messages = {
+  1: "GPS joylashuviga ruxsat berilmadi.",
+  2: "GPS joylashuvi aniqlanmadi.",
+  3: "GPS vaqti tugadi."
+ };
+
+ document.getElementById('status').innerText =
+  messages[error.code] || "GPS xatosi";
+}
+
+function stopMeter() {
+ running = false;
+
+ if (watchId !== null) {
+  navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+ }
+
+ document.getElementById('status').innerText = "Hisoblash to‘xtatildi";
+ calculate();
+}
+
+function resetMeter() {
+ stopMeter();
+
+ totalDistance = 0;
+ waitingSeconds = 0;
+ lastPosition = null;
+ lastTime = null;
+
+ document.getElementById('status').innerText = "GPS tayyor emas";
+ calculate();
+}
+
+calculate();
 </script>
+
 </body>
 </html>
+
